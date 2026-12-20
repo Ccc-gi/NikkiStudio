@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {StaticSceneGroup} from '../frontend/static_scene_group.js';
+import {FurnitureInstances} from '../frontend/furniture_instances.js';
+const scene=new T.Scene(),root=new StaticSceneGroup();scene.add(root);
+const geometry=new T.BoxGeometry(),material=new T.MeshBasicMaterial();
+for(let i=0;i<100;i++){const node=new T.Group();node.position.x=i;node.add(new T.Mesh(geometry,material));root.add(node);}
+root.position.z=3;root.freezeWorldMatrices();
+let walks=0;const owner=root.children[42],mesh=owner.children[0],update=owner.updateMatrixWorld;
+owner.updateMatrixWorld=function(force){walks++;return update.call(this,force);};
+for(let i=0;i<3;i++)scene.updateMatrixWorld(true);
+assert.equal(walks,0,'renderer skips the static branch even when its parent forces a refresh');
+assert.equal(mesh.matrixWorld.elements[12],42);assert.equal(mesh.matrixWorld.elements[14],3);
+owner.position.x=47;owner.updateWorldMatrix(true,true);assert.equal(mesh.matrixWorld.elements[12],47);
+const extra=new T.Mesh(geometry,material);extra.position.y=8;owner.add(extra);root.updateWorldMatrix(true,true);assert.equal(extra.matrixWorld.elements[13],8);
+const batches=new FurnitureInstances(scene);batches.rebuild(root);batches.pool.freezeWorldMatrices();
+const link=batches.ownerIndex.get(owner)[0];owner.position.x=50;batches.syncOwners([owner]);
+const matrix=new T.Matrix4();link.batch.render.getMatrixAt(link.index,matrix);assert.equal(matrix.elements[12],50);
+scene.updateMatrixWorld(true);assert.equal(mesh.matrixWorld.elements[12],50);
+assert.equal(root.clone().worldMatricesFrozen,false,'a copied hierarchy starts unfrozen');
+console.log('PASS: static branches skip renderer matrix walks; edits, attachments, batches and clones update explicitly');

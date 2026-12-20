@@ -1,0 +1,12 @@
+{
+  "name": "nikki-studio-local",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.183.0"
+  },
+  "scripts": {
+    "test": "node tests/save_roundtrip.mjs && node tests/block_scale.mjs && node tests/save_identity.mjs && node tests/game_save.mjs && node tests/furniture_economy.mjs && node tests/scene_cli.mjs && node tests/surface_decorations.mjs && node tests/surface_grass_native.mjs && node tests/furniture_picking.mjs && node tests/furniture_instances_incremental.mjs && node tests/placement_alignment.mjs && node tests/static_scene_group.mjs && node tests/selection_hover.mjs && node tests/grass_contact_bounds.mjs && node tests/instance_visibility.mjs && node tests/grass_visibility.mjs && node tests/ao_visibility.mjs && node tests/navigation_activity.mjs && node tests/first_person.mjs && node tests/pov_raycast.mjs && node tests/view_cutaway.mjs && node tests/pov_pointer.mjs && node tests/workspace_pov.mjs && node tests/shadow_culling_camera.mjs && node tests/graphics_settings.mjs && node tests/graphics_resources.mjs && node tests/garden_pipeline.mjs && node tests/foliage_material.mjs && node tests/cloud_shadow.mjs && node tests/scene_lighting.mjs && node tests/aerial_fade.mjs && node tests/frame_pacer.mjs && node tests/viewport_size.mjs && node tests/shader_warmup.mjs && node tests/instance_passes.mjs && node tests/environment_instances.mjs && node tests/grass_draw_batches.mjs && node tests/grass_persistence.mjs && node tests/grass_coverage.mjs && node tests/grass_distance.mjs && node tests/home_grass.mjs && node tests/home_river.mjs && node tests/home_appearance.mjs && node tests/item_prepare.mjs && node tests/gpu_timer.mjs && node tests/render_profiler.mjs && node tests/native_lod.mjs && node tests/occlusion_culling.mjs && node tests/gpu_residency.mjs && node tests/texture_quality.mjs"
+  }
+}

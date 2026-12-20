@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createFramePacer} from '../frontend/frame_pacer.js';
+const pacer=createFramePacer();let draws=0;
+for(let time=0;time<1000;time+=1000/240)if(pacer.frame(time))draws++;
+assert.ok(draws>=143&&draws<=145,'240 Hz monitors submit at most 144 interactive frames per second');
+draws=0;
+for(let time=2000;time<3000;time+=1000/240)if(pacer.frame(time))draws++;
+assert.ok(draws>=59&&draws<=61,'idle wind renders at 60 FPS');
+assert.equal(pacer.frame(4000,{visible:false}),null,'background tabs submit no GPU work');
+pacer.touch(5000);assert.equal(pacer.frame(5000).rate,144,'input resumes 144 FPS immediately');
+assert.equal(pacer.frame(7000,{busy:true}).rate,144,'initial building and edits retain their frame budget');
+pacer.configure({activeFps:90,idleFps:30});pacer.touch(8000);
+assert.equal(pacer.frame(8000).rate,90);assert.equal(pacer.frame(10000).rate,30,'runtime changes take effect without replacing the loop');
+draws=0;
+for(let time=11000;time<12000;time+=1000/240)if(pacer.frame(time,{loading:true}))draws++;
+assert.ok(draws>=9&&draws<=11,'loading leaves time for decoding and uploads');
+assert.equal(pacer.frame(12000,{busy:true}).rate,90,'completion immediately restores the configured interactive rate');
+console.log('PASS active/idle FPS caps, background pause and immediate interaction resume');

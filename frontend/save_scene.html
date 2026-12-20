@@ -1,0 +1,129 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nikki Studio · 家园存档编辑器</title><link rel="icon" href="/app-icon.ico" sizes="any"><script>document.documentElement.classList.add('system-cursor');try{if(localStorage.getItem('nikki.cursorStyle')==='paw')document.documentElement.classList.remove('system-cursor')}catch{}</script><link rel="stylesheet" href="/workspace.css?v=presets-1"><link rel="stylesheet" href="/economy.css"></head><body>
+<div class="appbar"><div class="brand"><img src="/app-icon.png" alt="" width="32" height="32"> NIKKI <span>STUDIO</span></div><details class="appbar-menu"><summary>文件</summary><div class="appbar-menu-actions"><button id="importSave">打开存档</button><button id="saveDocument" title="Ctrl+S">保存存档</button><button id="exportSave" title="Ctrl+Shift+S">另存为存档</button><button id="restoreBlockShape">恢复旧版积木外观</button></div></details><details class="appbar-menu"><summary>游戏</summary><div class="appbar-menu-actions"><button id="chooseGameDirectory">选择游戏目录</button><button class="primary" id="saveGame" disabled>保存到游戏存档</button></div></details><button id="openSettings" aria-haspopup="dialog">⚙ 设置</button><button id="openHelp" aria-haspopup="dialog" aria-controls="helpDialog">ⓘ 帮助</button>
+  <label class="daylight-switch">光影
+    <select id="daylightLook" aria-label="光影档位">
+      <option value="original">原生</option>
+      <option value="noon">晴天正午</option>
+      <option value="grove">浓荫斑驳</option>
+    </select>
+  </label>
+  <div class="document-status"><span class="document-name" id="documentName">正在打开存档…</span><span id="dirtyBadge">已载入</span><button type="button" id="sceneCost" title="查看整档负载、材料与成品费用" disabled>负载与用料</button></div></div>
+<nav class="toolbar"><div class="toolbar-tools"><div class="tool-section"><button id="undo" title="Ctrl+Z">↶ 撤销</button><button id="redo" title="Ctrl+Y">↷ 重做</button></div><div class="tool-section modes"><button data-mode="select" class="active">↖ 选择</button><button title="M" data-mode="translate">✥ 移动</button><button title="R" data-mode="rotate">↻ 旋转</button><button title="V" data-mode="scale">⤢ 缩放</button></div><div class="tool-section"><button title="T" id="grab" disabled>抓取</button><button title="Ctrl+C 复制并拿起放置" id="duplicate">复制</button><button id="arrayDuplicate" disabled>阵列复制</button><button id="curveDuplicate" disabled>曲线阵列</button><button id="delete">删除</button><button id="focusSelection">聚焦选中</button></div><div class="tool-section"><select id="space"><option value="world">世界坐标</option><option value="local" selected>局部坐标</option></select></div></div></nav>
+<div class="workspace"><aside class="left-panel"><div class="tabs"><button id="sceneTab" class="active">▤ 场景</button><button id="libraryTab">▦ 物品工具箱</button><button id="presetTab">★ 预设</button><button id="curveTab" hidden>曲线管理</button></div><div class="panel-intro"><strong id="listTitle">场景浏览器</strong><span id="objectCount">0 件</span></div><div id="categoryTools" class="category-tools" aria-label="资源分类"></div><div id="subcategoryTools" class="subcategory-tools" aria-label="资源子类"></div><div class="category-filters" hidden><select id="majorCategory" aria-label="物品大类"><option value="">全部大类</option></select><select id="minorCategory" aria-label="物品子类"><option value="">全部子类</option></select></div><input class="search" id="sceneSearch" placeholder="搜索名称、物品 ID 或实例 ID"><div id="sceneList" class="object-list"></div><div class="panel-note" id="listNote">单击选择 · 双击聚焦</div></aside>
+<section class="viewport"><div class="scene-view-actions"><button id="fit">查看整个家园</button><button id="pov" aria-pressed="false" title="选择站位，以 1.6 米眼高行走预览">第一人称 · 1.6m</button><button id="povMomo" aria-pressed="false" title="选择站位，从背后跟随大喵行走">大喵跟随</button><label class="boundary-toggle"><input id="showBuildBoundary" type="checkbox" disabled>可建造范围</label><button id="focusBuildBoundary" hidden>查看完整边界</button></div><main><div id="status">正在载入物品…</div></main>
+  <details class="view-hint"><summary>操作提示</summary><p>左键框选 · 右键/中键平移 · Shift＋右键/中键旋转 · 滚轮推进 · WASD 移动 · Q/E 升降 · Shift 加速 · Alt 精细变换</p></details></section>
+<aside class="right-panel"><div class="panel-heading">属性检查器</div><div id="emptySelection">点击场景中的物品<br>或从场景列表选择</div><section id="properties" hidden><div id="selectedMeta"></div><div id="dyePanel"></div><div class="selected-view-actions"><button id="nearTop" disabled>俯视选中附近</button><label class="property-isolation"><input id="isolate" type="checkbox" disabled><span>仅显示选中物品</span></label></div><div class="property-heading">位置 <small>游戏坐标 / cm</small></div><div class="axis-fields" id="positionFields"></div><div class="property-heading">旋转 <small>角度 / °</small></div><div class="axis-fields" id="rotationFields"></div><div class="property-heading">缩放 <small>倍率</small></div><div class="axis-fields" id="scaleFields"></div><button id="applyProperties" class="primary" style="margin-top:18px;width:100%">应用变换</button><p class="property-note">数值修改与拖动操作会写入当前存档。模型组件的校准变换独立保留。</p></section></aside></div>
+<footer><span id="summary">正在准备工作区…</span><span id="performance"></span></footer>
+
+<input id="save" type="file" accept=".json" hidden>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+  <header class="settings-header"><h2 id="settingsTitle">设置</h2><button id="closeSettings" aria-label="关闭设置">✕</button></header>
+  <div class="settings-layout">
+    <nav class="settings-tabs" role="tablist" aria-label="设置分类" aria-orientation="vertical">
+      <button id="tabVisual" role="tab" aria-selected="true" aria-controls="settingsVisual" data-settings-tab="settingsVisual">画质与性能</button>
+      <button id="tabEnvironment" role="tab" aria-selected="false" aria-controls="settingsEnvironment" data-settings-tab="settingsEnvironment" tabindex="-1">环境与色彩</button>
+      <button id="tabEditing" role="tab" aria-selected="false" aria-controls="settingsEditing" data-settings-tab="settingsEditing" tabindex="-1">编辑辅助</button>
+      <button id="tabResources" role="tab" aria-selected="false" aria-controls="settingsResources" data-settings-tab="settingsResources" tabindex="-1">资源管理</button>
+      <button id="tabOther" role="tab" aria-selected="false" aria-controls="settingsOther" data-settings-tab="settingsOther" tabindex="-1">其他</button>
+    </nav>
+    <div class="settings-content">
+      <section id="settingsVisual" role="tabpanel" aria-labelledby="tabVisual">
+        <h3>画质与性能</h3><p class="settings-description">选择适合的画质，再按需要开关效果。设置自动保存。</p>
+        <div class="settings-group graphics-preset"><label for="renderQuality">画质预设</label><select id="renderQuality"><option value="light">轻量</option><option value="standard">标准</option><option value="fine">精细</option><option value="custom" disabled>自定义</option></select>
+        <p id="graphicsPresetDescription" class="settings-hint"></p><p id="renderQualityNote" hidden></p><p id="textureQualityStatus" class="settings-hint" role="status">正在准备贴图…</p></div>
+        <div class="settings-group"><h4>画面效果</h4>
+          <label class="settings-check"><input id="graphics-shadows" type="checkbox"><span>阴影</span></label>
+          <label class="settings-check"><input id="graphics-antialias" type="checkbox"><span>抗锯齿</span></label>
+          <label class="settings-check"><input id="graphics-grass" type="checkbox"><span>草丛</span></label>
+          <p class="settings-hint">显示家园原始地面的草丛。</p>
+        </div>
+      </section>
+      <section id="settingsEnvironment" role="tabpanel" aria-labelledby="tabEnvironment" hidden>
+        <h3>环境与色彩</h3><p class="settings-description">调整编辑器预览的光照与氛围，不影响游戏存档。</p>
+        <div class="settings-group">
+          <h4>光影档位</h4>
+          <div id="daylightChoices" role="group" aria-label="光影档位"></div>
+          <p class="settings-hint">切换后立即生效，各档分别保存光照与配色。顶栏也可以切换，画质和镜头保持不变。</p>
+        </div>
+        <div data-graphics-category="environment"></div>
+      </section>
+      <section id="settingsEditing" role="tabpanel" aria-labelledby="tabEditing" hidden>
+        <h3>编辑辅助</h3><p id="buildBoundaryNote" class="settings-hint">正在加载可建造范围…</p><p class="settings-description">辅助观察与摆放，不修改存档内容。</p>
+        <div class="settings-group"><h4>界面</h4><label for="cursorStyle">鼠标光标</label><select id="cursorStyle"><option value="system">系统光标</option><option value="paw">大喵猫爪</option></select></div>
+        <div class="settings-group"><h4>视图辅助</h4><label class="settings-check"><input id="showGrid" type="checkbox"><span>显示参考网格</span></label></div>
+        <details class="settings-diagnostics"><summary>高级诊断</summary><p class="settings-hint">用于检查模型与材质，通常无需开启。</p><label class="settings-check"><input id="clay" type="checkbox"><span>灰模对照</span></label><label class="settings-check"><input id="missing" type="checkbox"><span>显示未匹配物品线框</span></label></details>
+      </section>
+      <section id="settingsOther" role="tabpanel" aria-labelledby="tabOther" hidden>
+        <h3>其他</h3><div data-graphics-category="other"></div><p id="publicAppearanceStatus" class="settings-hint" role="status">正在加载公共场景…</p>
+      </section>
+      <section id="settingsResources" role="tabpanel" aria-labelledby="tabResources" hidden>
+        <h3>资源管理</h3><p class="settings-description">连接本机游戏资源，查看资源版本与物品库。</p>
+        <div class="settings-group"><h4>游戏资源</h4><a class="settings-link" href="/setup.html" target="_blank" rel="noopener">打开资源配置 ↗</a><p class="settings-hint">游戏目录、AES 与 usmap 在资源配置页管理。</p><div id="buildVersion" class="settings-version">版本确认中…</div><p id="catalogStatus" class="settings-hint"></p><button id="refreshMapping" class="settings-action">更新资源映射</button><p class="settings-hint">重新读取资源映射并重建当前预览。</p></div>
+        <div class="settings-group"><h4>缓存与卸载清理</h4><p id="cacheSummary" class="settings-hint" role="status">打开本页时统计缓存…</p><div id="cacheLocations" class="settings-hint" style="overflow-wrap:anywhere;white-space:pre-wrap"></div><button id="refreshCache" class="settings-action">刷新占用</button> <button id="clearOldCache" class="settings-action">清理旧版本缓存</button> <button id="clearBrowserCache" class="settings-action">清理此浏览器资源缓存</button><p class="settings-hint">关闭页面会释放页面内存；磁盘缓存保留。新请求不再把资源长期缓存到浏览器。浏览器清理只影响当前地址，其他端口或浏览器需分别清理。</p><details><summary>清理全部缓存 / 卸载工程</summary><p class="settings-hint">先保存存档并关闭其他编辑器标签页。在工程目录运行以下命令。默认只查看；加 --apply 才执行。</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">.venv\Scripts\python.exe scripts/manage_cache.py status
+.venv\Scripts\python.exe scripts/manage_cache.py clear --apply
+.venv\Scripts\python.exe scripts/manage_cache.py uninstall --apply</pre><p class="settings-hint">clear：停止服务，清理生成资源。uninstall：同时清理测试产物和源码 Python 编译缓存。配置与预设默认保留；彻底卸载请先导出预设备份、清理此浏览器资源缓存，再为 uninstall 加 --remove-user-data，之后删除工程目录。删除工程会一并移除运行依赖。游戏目录和下载的存档不在清理范围内。</p><label class="settings-check"><input id="removeBrowserSettings" type="checkbox"><span>卸载前同时清理此地址的编辑器偏好与目录授权<small>会移除本机实例编号预留记录；日常清缓存请勿勾选。</small></span></label></details></div>
+        <div class="settings-group"><h4>物品资源库</h4><a class="settings-link" href="/furniture_library.html" target="_blank" rel="noopener">打开全量物品资源库 ↗</a></div>
+      </section>
+    </div>
+  </div>
+  <footer class="settings-footer"><button id="doneSettings" class="primary">完成</button></footer>
+</dialog>
+<dialog id="helpDialog" class="settings-dialog help-dialog" aria-labelledby="helpTitle">
+  <header class="settings-header"><h2 id="helpTitle">使用帮助</h2><button id="closeHelp" aria-label="关闭帮助">✕</button></header>
+  <div class="help-content">
+    <p class="help-intro">根据是否需要将修改应用到游戏，选择对应的使用方式。</p>
+    <nav class="help-contents" aria-label="帮助目录"><a href="#helpFileTitle">01 直接编辑</a><a href="#helpGameTitle">02 连接游戏</a><a href="#helpSafetyTitle">03 安全须知</a></nav>
+    <section class="help-section" aria-labelledby="helpFileTitle">
+      <div class="help-section-heading"><span class="help-section-number" aria-hidden="true">01</span><div><h3 id="helpFileTitle">直接编辑存档</h3><p>不连接游戏存档目录，独立编辑与保存 JSON 文件。</p></div></div>
+      <ol class="help-steps">
+        <li>通过<strong>文件 → 打开存档</strong>，选择自己的家园 JSON 存档。</li>
+        <li>完成编辑后，使用<strong>存档检查</strong>查看可能存在的问题。</li>
+        <li>通过<strong>文件 → 保存存档</strong>或<strong>另存为存档</strong>保存修改。</li>
+      </ol>
+      <p class="help-note"><strong>旧版作品出现积木缝隙？</strong>如果作品按旧版 Builder 预览搭建，使用<strong>文件 → 恢复旧版积木外观</strong>交换全场基础积木的宽深，再另存副本。按 Ctrl+Z 可整体撤销。游戏里本来就正常的存档和已修正的副本无需操作。</p>
+      <p class="help-note">无需授权游戏存档目录。三维模型预览仍需完成游戏资源配置。</p>
+    </section>
+    <section class="help-section" aria-labelledby="helpGameTitle">
+      <div class="help-section-heading"><span class="help-section-number" aria-hidden="true">02</span><div><h3 id="helpGameTitle">连接游戏并应用修改</h3><p>读取本地游戏存档，编辑后写回，再在游戏中还原数据。</p></div></div>
+      <aside class="help-warning"><strong>操作前，先在游戏内备份</strong><p>将当前家园方案上传到游戏服务器，保存在“自定义方案 1–10”中的一个位置。软件问题或游戏更新可能导致不可预期的结果，请及时更新备份。</p></aside>
+      <ol class="help-steps">
+        <li><strong>连接游戏目录</strong><p>点击顶部的<strong>连接游戏目录</strong>，选择本地游戏安装目录 <code>InfinityNikki</code> 文件夹。</p><div class="help-note"><strong>没有找到 BuildData，或载入后是空存档？</strong><p>进入游戏家园，使用建造能力并点击<strong>脱离卡死</strong>，让家园存档缓存到本地 <code>BuildData</code>，然后返回编辑器重新读取。</p><p>如果从未执行过此操作，本地可能尚未生成相关文件。退出游戏后，缓存文件也可能暂时存在，但不会一直保留；使用前建议重新执行一次“脱离卡死”。</p></div></li>
+        <li><strong>选择游戏存档</strong><p>点击工具栏右侧的存档名称，选中要写入的 <code>BUILD_SAVEDATA_*.json</code>。要编辑游戏里的布置，请点<strong>载入游戏存档</strong>，这会替换当前场景。</p><p>如果游戏更新了存档，而你想保留编辑器里的布置，点<strong>保留场景，更新写入目标</strong>。编辑器只读取所选文件的最新版本，保留当前视角和撤销记录。这一步不会写入或合并两份布置。</p></li>
+        <li><strong>编辑、保存并在游戏中还原</strong><p>编辑当前存档，或导入其他存档内容，完成检查后点击<strong>保存到游戏存档</strong>，将修改写入本地游戏存档。</p><p>切回游戏，再次使用建造能力。出现异常退出提示框时，选择<strong>还原数据</strong>，加载编辑后的内容。</p></li>
+      </ol>
+      <p class="help-note">写回前会备份本地原文件，并检查是否被外部修改。如果游戏再次更新存档，写回会暂停。要保留当前布置，请再次更新写入目标。游戏更新后，存档读取与还原流程可能变化。</p>
+    </section>
+    <section class="help-section" aria-labelledby="helpSafetyTitle">
+      <div class="help-section-heading"><span class="help-section-number" aria-hidden="true">03</span><div><h3 id="helpSafetyTitle">安全须知与免责声明</h3><p>了解资源来源、官方授权状态及使用风险后，再决定是否使用。</p></div></div>
+      <div class="help-topic"><h4>开发初衷</h4><p>Nikki Studio 希望为家园创作者提供更直观、便捷的三维布局编辑工具，方便规划、尝试与创作，不以破坏游戏体验或获取不当利益为目的。开发初衷不代表官方认可，也不消除使用第三方工具的风险。</p></div>
+      <div class="help-topic"><h4>与游戏官方的关系</h4><p>本项目为独立开发的非官方工具，<strong>未取得《无限暖暖》官方对本编辑器的明确授权</strong>，不代表与游戏开发商或运营方存在合作、认证或背书关系。游戏名称、商标、美术及相关内容的权利归相应权利人所有。</p><p>项目的开源许可证仅适用于其覆盖的代码与内容，不授予游戏资源的使用或再分发权利，也不替代游戏用户协议或官方书面许可。</p></div>
+      <div class="help-topic"><h4>资源从哪里来</h4><ul class="help-bullets">
+        <li><strong>游戏模型、贴图与家具配置：</strong>从使用者自行安装的游戏文件中按需读取、解析并生成本地缓存，源码与 Portable 包不附带这些游戏资源。</li>
+        <li><strong>AES 与 usmap：</strong>由使用者自行取得并提供，程序不自动抓取。配置页的参考链接指向第三方来源，不代表官方授权；请自行确认来源、使用权限与版本匹配情况。</li>
+        <li><strong>家园存档与预设：</strong>由使用者打开、导入或创建。导入他人的存档或预设前，请确认来源和分享权限。</li>
+        <li><strong>预览环境与程序依赖：</strong>草地、天空等环境由项目程序生成；资源解析与显示使用 CUE4Parse、Three.js 等第三方组件，部分算法与交互参考 BuildingMomo。来源及许可详见随程序提供的 <code>NOTICE.md</code>、<code>LICENSE</code> 和第三方许可文件。</li>
+      </ul></div>
+      <aside class="help-warning"><strong>修改存档可能带来账号风险</strong><p>官方协议对数据修改和非授权第三方工具的使用设有限制，违规处理可能包括功能限制、数据处理或封禁账号。本项目无法保证使用行为符合所有区服的规则，也无法承诺不会受到处罚。是否构成违规及采取何种措施，以适用协议和运营方处理为准。</p></aside>
+      <div class="help-topic"><h4>使用前需要了解的风险</h4><ul class="help-bullets">
+        <li><strong>存档风险：</strong>软件缺陷、误操作、游戏同步或版本差异，可能导致存档覆盖、损坏、丢失、物品异常或游戏拒绝读取。请保留独立文件副本，并在游戏内及时备份自定义方案。</li>
+        <li><strong>兼容性风险：</strong>游戏更新可能改变资源和存档格式；三维预览、建造检查与保存成功均不保证游戏中的最终结果。发现异常时请停止写回，先核对版本与备份。</li>
+        <li><strong>输入与隐私：</strong>不要公开上传密钥、映射、完整个人存档或用户数据目录。反馈问题前请检查截图、日志及附件，移除个人标识、私有路径和敏感输入。</li>
+        <li><strong>使用边界：</strong>请遵守适用法律、游戏协议和资源许可，不将本工具用于侵害他人权益、破坏游戏体验或获取不当利益的行为。</li>
+      </ul></div>
+      <div class="help-topic"><h4>免责声明</h4><p>本软件按现状提供，不对持续可用、完整兼容、数据恢复或账号安全作出保证。使用前请了解上述风险，自行决定是否编辑及写回，并保留可用备份。本说明不构成官方许可、合规保证或风险豁免，也不排除或限制依法不得免除的责任。</p></div>
+      <p class="help-note">官方规则参考：<a class="settings-link" href="https://infinitynikki.nuanpaper.com/notice/service" target="_blank" rel="noopener noreferrer">国服《叠纸游戏许可及服务协议》↗</a>。其他区服请查阅对应运营方的最新协议与公告。</p>
+    </section>
+  </div>
+  <footer class="settings-footer"><a class="help-project-link settings-link" href="https://github.com/Ccc-gi/NikkiStudio" target="_blank" rel="noopener noreferrer">GitHub 项目主页 ↗</a><button id="doneHelp" class="primary">知道了</button></footer>
+</dialog>
+<dialog id="costDialog" class="settings-dialog" aria-labelledby="costTitle">
+  <div class="settings-header"><h2 id="costTitle">负载与用料</h2><button id="costClose" aria-label="关闭">×</button></div>
+  <div class="cost-overview"><div><strong id="costTotal"></strong><span id="costCount"></span></div>
+    <div id="costCurrencies"></div><select id="costStrategy" aria-label="获取策略"><option value="craft">合成优先</option><option value="buy">购买优先</option></select>
+  </div>
+  <div class="cost-tools"><button data-cost="items"></button><button data-cost="materials"></button><button data-cost="purchases"></button><button data-cost="trees"></button><button data-cost="pending"></button>
+    <input id="costSearch" type="search" placeholder="名称、ID 或获取方式" aria-label="筛选清单"></div>
+  <div id="costScroll"><table><thead id="costHead"></thead><tbody id="costBody"></tbody></table><p id="costEmpty" hidden></p></div>
+  <div class="cost-bottom"><span id="costNote" role="status"></span><button id="costRetry" hidden>重新加载数据</button><button id="costExport">导出清单</button></div>
+</dialog>
+<script type="importmap">{"imports":{"three":"/vendor/build/three.module.js","three/addons/":"/vendor/examples/jsm/"}}</script><script type="module" src="/save_scene.js"></script><script type="module" src="/runtime_status.js"></script></body></html>

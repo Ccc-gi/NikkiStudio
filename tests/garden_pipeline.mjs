@@ -1,0 +1,125 @@
+import {installSceneOptimizations} from '../frontend/scene_optimizations.js';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {GRAPHICS_DEFAULTS as defaults} from '../frontend/graphics_settings.js';
+import {createSunCascades,withShadowLod} from '../frontend/sun_cascades.js';
+import {lightDirection} from '../frontend/scene_lighting.js';
+import {registerNativeLevel,nativeLevels} from '../frontend/native_lod.js';
+import {IrradianceGrid,applyIrradiance} from '../frontend/irradiance_grid.js';
+import {createViewUniforms,SurfacePass} from '../frontend/surface_buffer.js';
+import {TemporalResolve} from '../frontend/temporal_resolve.js';
+import {reflectCamera,RiverMirror,riverHeight} from '../frontend/river_mirror.js';
+import {updateCrownWind,crownWind} from '../frontend/foliage_material.js';
+
+const scene=new T.Scene(),sun=new T.DirectionalLight(),target=new T.Vector3();
+const camera=new T.PerspectiveCamera(45,1.6,.1,5000);
+camera.position.set(0,3,10);camera.lookAt(target);camera.updateMatrixWorld();
+sun.castShadow=true;sun.userData.lightDirection=lightDirection(303,52);sun.shadow.mapSize.setScalar(2048);
+scene.add(sun,sun.target);
+const render=()=>{},shadowMap={render,needsUpdate:true},renderer={shadowMap,capabilities:{maxTextures:16}};
+const cascades=createSunCascades(scene,sun,renderer);
+const refresh=()=>{
+  for(const {light} of cascades.layers){
+    if(!light.shadow.needsUpdate)continue;
+    light.updateMatrixWorld();
+    light.shadow.updateMatrices(light);light.shadow.map??={dispose(){}};
+    light.shadow.needsUpdate=false;
+  }
+  cascades.consumed();shadowMap.needsUpdate=false;
+};
+const schedule=()=>cascades.update(camera,target,defaults,true,false);
+cascades.configure(defaults);schedule();
+assert.ok(cascades.active);
+assert.deepEqual(cascades.layers.map(l=>l.radius),[20,Math.sqrt(3200),160]);
+assert.equal(cascades.coverage,cascades.layers[2].light);
+refresh();
+const far=cascades.layers[2].light.shadow.matrix.clone();
+camera.position.x+=5;target.x+=5;schedule();
+assert.deepEqual(cascades.layers.map(l=>l.updates),[2,1,1]);
+assert.equal(cascades.coverage,sun);
+refresh();assert.ok(far.equals(cascades.layers[2].light.shadow.matrix));
+schedule();assert.equal(shadowMap.needsUpdate,false);
+shadowMap.needsUpdate=true;schedule();
+assert.deepEqual(cascades.layers.map(l=>l.updates),[3,2,2],'a scene edit refreshes all maps');
+refresh();cascades.configure({...defaults,shadowAuto:false});
+assert.equal(cascades.active,false);assert.ok(sun.shadow.autoUpdate);
+assert.equal(scene.children.filter(l=>l.isDirectionalLight).length,1);
+assert.ok(cascades.layers.slice(1).every(l=>l.light.shadow.map===null));
+cascades.dispose();assert.equal(shadowMap.render,render);
+
+const red=new T.MeshStandardMaterial({name:'red',color:0xff0000});
+const mesh=new T.Mesh(new T.SphereGeometry(2,24,16),red);
+const low=new T.Mesh(new T.SphereGeometry(2,8,4),red);
+assert.ok(registerNativeLevel(mesh,low));mesh.castShadow=true;scene.add(mesh);
+const original=mesh.geometry;
+assert.throws(()=>withShadowLod(scene,()=>{
+  assert.equal(mesh.geometry,nativeLevels(original)[1]);throw Error('early abort');
+}),/early abort/);
+assert.equal(mesh.geometry,original);
+scene.remove(mesh);
+
+const group=new T.Group(),owner=new T.Group();group.add(owner);owner.add(mesh);
+mesh.position.set(0,3,0);mesh.visible=false;group.updateMatrixWorld();
+const grid=new IrradianceGrid();grid.configure(defaults);grid.rebuild(group);
+assert.equal(grid.stats.sources,1,'batched source meshes still contribute');
+const lit=grid.data.slice();
+assert.ok(lit.some((n,i)=>i%4===0&&n>0));
+assert.ok(!lit.some((n,i)=>i%4===2&&n>0));
+assert.ok(lit.some((n,i)=>i%4===3&&n>0));
+const other=owner.clone();group.add(other);group.updateMatrixWorld();grid.edit([other]);
+assert.equal(grid.stats.sources,2);
+group.remove(other);grid.edit([other]);
+assert.deepEqual(grid.data,lit,'overlapping neighbours survive undo');
+owner.position.x=25;group.updateMatrixWorld();grid.edit([owner]);
+assert.ok(grid.data.some((n,i)=>n!==lit[i]));
+owner.visible=false;grid.edit([owner]);
+assert.ok(grid.data.every(n=>n===0),'no stale light after hiding the last contributor');
+const shader={uniforms:{},fragmentShader:T.ShaderLib.standard.fragmentShader};
+applyIrradiance(shader);
+assert.equal(shader.uniforms.uGardenProbes.value,grid.texture);
+grid.configure({...defaults,indirectLight:0});
+assert.equal(shader.uniforms.uProbeStrength.value,0);
+grid.dispose();
+updateCrownWind(2000,{...defaults,wind:false});assert.equal(crownWind.value.y,0);
+
+const view=createViewUniforms(renderer),surface=new SurfacePass(view);
+view.uTexel.value.set(.001,.001);
+const temporal=new TemporalResolve(view,surface,camera);
+const projection=camera.projectionMatrix.clone(),inverse=camera.projectionMatrixInverse.clone();
+temporal.configure(true);temporal.setSize(100,100);temporal.begin();
+assert.ok(!camera.projectionMatrix.equals(projection));
+temporal.end();
+assert.ok(camera.projectionMatrix.equals(projection)&&camera.projectionMatrixInverse.equals(inverse));
+temporal.valid=true;temporal.setSize(120,80);assert.equal(temporal.valid,false);
+const backendStub={getContext:()=>({}),getDrawingBufferSize:size=>size.set(100,100),renderBufferDirect(){}};
+const stages={beauty:{render(){}},temporal,mirror:{reset(){}},samples:4};
+const optimization=installSceneOptimizations({scene,camera,renderer:backendStub,
+  post:stages,roots:()=>[],settings:()=>defaults});
+optimization.beginFrame(1,true,false);
+temporal.valid=true;
+optimization.beginFrame(1,true,false);
+assert.ok(temporal.valid,'pending background downloads preserve history');
+optimization.beginFrame(2,true,false);
+assert.ok(!temporal.valid,'new LOD variants invalidate history');
+temporal.valid=true;optimization.beginFrame(2,true,true);
+assert.ok(!temporal.valid,'interactive transforms invalidate history');
+optimization.dispose();
+temporal.dispose();surface.dispose();
+
+const mirror=new T.PerspectiveCamera();
+assert.ok(reflectCamera(camera,mirror,-2));
+assert.equal(mirror.position.y,-7);
+const onWater=new T.Vector3(4,-2,-10);
+const a=onWater.clone().project(camera),b=onWater.clone().project(mirror);
+assert.ok(Math.abs(a.x+b.x)<1e-6&&Math.abs(a.y-b.y)<1e-6);
+assert.ok(new T.Vector3(5,-5,-10).project(mirror).z < -1,'underwater geometry is clipped');
+const river=new T.Mesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),red);
+river.position.y=-2;scene.add(river);scene.updateMatrixWorld();
+assert.equal(riverHeight(river),-2);
+const pass=new RiverMirror(scene,camera);pass.river=river;
+const backend={getRenderTarget:()=>null,getClearColor:v=>v,getClearAlpha:()=>1,setClearColor(){},
+  setRenderTarget(){},shadowMap:{needsUpdate:true},autoClear:false,render(){assert.equal(river.visible,false);throw Error('lost');}};
+assert.throws(()=>pass.capture(backend),/lost/);
+assert.ok(river.visible&&backend.shadowMap.needsUpdate&&!backend.autoClear);
+pass.dispose();
+console.log('PASS shadow layers and native LOD, local probe edits, TAA projection isolation, mirror clipping and state restoration');

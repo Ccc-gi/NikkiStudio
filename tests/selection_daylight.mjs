@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {SelectionHighlight} from '../frontend/selection_highlight.js';
+const highlight=new SelectionHighlight();
+const original=new T.MeshStandardMaterial({color:0xffffff,emissive:0x101010,emissiveIntensity:.4});
+const owner=new T.Group(),mesh=new T.Mesh(new T.BoxGeometry(),original);owner.add(mesh);
+const selected=new Set([owner]),batches={batches:[]};
+highlight.apply(selected,new Set(),batches);const natural=mesh.material;
+assert.notEqual(natural,original);
+assert.notEqual(natural.emissive.getHex(),original.emissive.getHex());
+assert.notEqual(natural.color.getHex(),original.color.getHex());
+highlight.apply(selected,new Set(),batches);assert.equal(mesh.material,natural,'selection reuses its clone independently of graphics presets');
+highlight.clear();assert.equal(mesh.material,original);
+assert.equal(original.emissive.getHex(),0x101010);assert.equal(original.color.getHex(),0xffffff);
+console.log('PASS consistent soft selection highlight, cached clones and original material restoration');

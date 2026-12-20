@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {createDiagnosticClay,installRenderDiagnostics} from '../frontend/render_diagnostics.js';
+
+const map=new T.Texture(),source=new T.MeshStandardMaterial({map,alphaTest:.33,side:T.DoubleSide});
+const clay=createDiagnosticClay(source);
+assert.equal(clay.map,map,'grey foliage keeps the original alpha texture');
+assert.equal(clay.alphaTest,.33);assert.equal(clay.side,T.DoubleSide);
+assert.equal(clay.normalMap,null,'normal-map detail does not masquerade as grey geometry');
+assert.equal(source.userData.diagnosticClay,undefined,'the source material remains intact');
+const shader={fragmentShader:'#include <color_fragment>\n#include <alphatest_fragment>'};
+clay.onBeforeCompile(shader);
+assert.match(shader.fragmentShader,/diffuseColor.rgb=diffuse;/);
+assert.match(shader.fragmentShader,/#include <alphatest_fragment>/);
+const scene=new T.Scene(),mesh=new T.Mesh(new T.BoxGeometry(),source);scene.add(mesh);
+const rig={sky:{mesh:new T.Mesh()}};
+installRenderDiagnostics({scene,rig,parameters:new URLSearchParams('renderCheck=clay')}).beforeDraw();
+assert.equal(mesh.material,source,'normal URLs cannot activate diagnostic modes');
+const check=installRenderDiagnostics({scene,rig,parameters:new URLSearchParams('debug&renderCheck=clay')});
+check.beforeDraw();const first=mesh.material;check.beforeDraw();
+assert.equal(mesh.material,first,'grey materials are reused across frames');
+assert.equal(mesh.material.userData.diagnosticClay,true);
+console.log('PASS debug-only clay comparison, alpha cutout preservation and material reuse');
