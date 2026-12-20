@@ -4,21 +4,29 @@
 
 **[下载 v3.0 · Windows x64 免安装包](https://github.com/Ccc-gi/NikkiStudio/releases/download/v3.0/NikkiStudio-v3.0-portable-win-x64.zip)**　·　[免安装版使用说明](docs/PORTABLE.md)　·　[从源码启动](#source-start)　·　[更新记录](docs/CHANGELOG.md)
 
-## 花落无声 · 第二版
+## 花落无声 · 弧檐版
 
-![从湖面俯瞰白色圆厅，樱林环绕两翼，木栈桥从圆窗下延伸至水上茶席](docs/images/hanami-lakeside.jpg)
+![家园全景 · 一弧入林，俯瞰樱林间的双层弧檐、圆厅天窗和临水木桥](docs/images/hanami-arc-overview.jpg)
 
-这座临湖庭院用 95 种物品搭成，共 2,161 件，负载 271,977。从圆厅的天窗看下去，白花一直垂到地面。穿过客厅，沿着圆窗旁的木桥就能走到湖上茶席。
+这座临湖庭院用了 95 种物品，共 2,907 件，负载 286,573。两层白檐沿着圆厅向外舒展，一侧伸入樱林，另一侧沿着莲池弯向木桥。
 
-![同一存档的四处细节，依次为天光花瀑、山入一窗、湖上茶席和樱下留春](docs/images/hanami-details.jpg)
+想走进这座庭院，可以在资源校验通过后点击 **使用基础存档测试**。源码和免安装包都附带[这份存档](examples/hanami-arc.json)。在编辑器中也可以从 **文件 → 使用基础存档测试** 打开。
 
-以上画面由 Nikki Studio 加载同一份存档后拍摄。游戏内的光影、材质和碰撞效果可能有所不同。
+### 外观细节
+
+![花与天井、花门、白檐临水和入林四处外景](docs/images/hanami-arc-exterior.jpg)
+
+### 内饰细节
+
+![天光花瀑、山入一窗、午后练习和樱下留春四处内景](docs/images/hanami-arc-interior.jpg)
+
+以上画面均在 Nikki Studio 中用同一份存档拍摄。游戏内的光影、材质和碰撞效果可能有所不同。
 
 [查看编辑界面](docs/images/editor-overview.png)　·　[家具属性与染色](docs/images/editor-properties.png)　·　[组合预设预览](docs/images/editor-presets.png)
 
 ## 使用前须知
 
-本工具在 Windows 本机运行。请自备游戏安装文件、与版本匹配的 AES 和 usmap，以及自己的家园存档。下载包不包含这些内容。首次使用请先备份原存档，用副本验证编辑结果。
+本工具在 Windows 本机运行。请自备游戏安装文件、与版本匹配的 AES 和 usmap。示例只包含家园布置，模型和贴图从本机游戏读取。编辑自己的家园前，请先备份原存档，用副本验证编辑结果。
 
 项目受 [BuildingMomo](https://github.com/ChanIok/BuildingMomo) 启发，并参考了部分代码。
 
@@ -30,7 +38,7 @@
 | --- | --- |
 | 下载使用 | 前往 [Releases 下载 Windows x64 Portable](https://github.com/Ccc-gi/NikkiStudio/releases)，解压即可运行，无需安装开发工具；步骤见 [使用说明](docs/PORTABLE.md) |
 | 从源码运行 | 展开 [使用前准备](#preparation) 和 [从源码启动](#source-start)，安装依赖并构建解析器 |
-| 开始编辑 | 展开 [首次配置与编辑](#configuration)，准备游戏目录、AES、usmap 和家园 JSON 存档 |
+| 开始编辑 | 展开 [首次配置与编辑](#configuration)，完成资源校验后，选择示例或自己的家园存档 |
 | 管理数据 | 展开 [数据保存在哪里](#data-storage)，了解配置、预设与缓存位置 |
 | 了解兼容性 | 展开 [当前限制](#limitations)，查看预览效果和游戏版本的支持边界 |
 | 参与开发 | 展开 [开发与测试](#development)，查看测试命令和技术文档 |
@@ -68,7 +76,7 @@ GitHub Desktop 可以管理项目，但构建脚本还需要终端能直接执�
 - 已安装的《无限暖暖》游戏目录，包含 `X6Game`。
 - 与游戏版本匹配的 AES JSON。
 - 与游戏版本匹配的二进制 `.usmap` 文件。映射接口返回的 JSON 元数据不能代替该文件。
-- 自己的家园 JSON 存档。
+- 可选的个人家园 JSON 存档。初次体验可直接使用随附的《花落无声·弧檐版》。
 
 AES 与 usmap 的参考链接位于首次配置页面，程序不会自动抓取它们。
 
@@ -118,7 +126,7 @@ py -3 -X utf8 scripts/build_parser_worker.py
 
 1. 在配置页面选择游戏目录，填写自己的 AES JSON，上传匹配的 `.usmap` 文件。默认会查找工程内已构建的解析器，也保留自备 CUE4Parse.CLI 的兼容入口。
 2. 等待资源校验通过。解析器原生解压依赖首次初始化也可能需要网络。
-3. 进入编辑器后，通过“文件 → 打开存档”载入 JSON；也可以通过“游戏 → 选择游戏目录”授权浏览器访问家园存档目录，再载入目标存档。
+3. 点击 **使用基础存档测试** 载入示例副本。打开示例会替换当前场景并取消选中的写入目标，首次按 Ctrl+S 会另存为新文件。要编辑自己的家园，可用 **文件 → 打开存档** 载入 JSON，或通过 **游戏 → 选择游戏目录** 授权后载入目标存档。
 4. 编辑家具、布局或染色。首次使用模型时按需转换，后续复用本地缓存；不会预先导出整个家具库。
 5. 使用“另存为存档”保存一个独立 JSON。浏览器支持时会打开保存对话框，否则通过下载保存文件。
 

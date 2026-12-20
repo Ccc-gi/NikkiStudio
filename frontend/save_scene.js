@@ -480,6 +480,9 @@ async function initial(){try{
   catalogStatus.textContent=report.error??`当前游戏目录 · 名称 ${report.named??0} 款 · 已分类 ${report.classified??0} 款${report.missingItems?.length?` · ${report.missingItems.length} 款缺少目录记录，保留 ID 显示`:''}`;
   if(report.error)catalogStatus.style.color='var(--warn)';
   if(recovery){mapping=await fetch('/api/recovery-mapping').then(r=>r.json());notify('旧缓存恢复视图：只显示已有模型，不代表当前游戏版本。',{key:'recovery',level:'warn'});}
+  if(!recovery&&new URLSearchParams(location.search).get('save')==='example'){
+    if(await gameFiles.openExample())return;
+  }
   openDocument({PlaceInfo:[]},'新家园存档.json');await rebuild();renderWorkspace();
 }catch(e){status.textContent='初始化失败：'+e.message}};
 
@@ -965,7 +968,20 @@ $('restoreBlockShape').onclick=()=>{
 };
 function downloadValidatedSave(data,corrected=false){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=saveDocument.name.replace(/\.json$/i,'')+(corrected?'_validated':'_edited')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent=corrected?'已按 Momo 规则修正导出；工作区保持原样。':'已导出当前数据；工作区保持原样。';}
 const saveValidation=installSaveValidation({getDocument:()=>saveDocument,selectIndices:indices=>{restoreVisibility();applySelection(indices.map(i=>group.children[i]).filter(Boolean));focusEditor();},exportData:downloadValidatedSave});
-const gameFiles=installGameFiles({getDocument:()=>saveDocument,isReady:()=>readyRun===run&&!!saveDocument,loadDocument:async(raw,name)=>{openDocument(raw,name);await rebuild();renderWorkspace();},validate:(callback,title,recordName)=>saveValidation.open({callback,title,recordName}),notify:message=>notify(message),onSaved:(doc,revision,corrected,name)=>{if(doc===saveDocument&&doc.revision===revision&&!corrected){doc.savedRevision=revision;doc.name=name;renderWorkspace(false);}}});
+async function loadWorkspaceDocument(raw,name,{example=false}={}){
+  openDocument(raw,name);
+  if(example){
+    // Match the lakeside view in the README without changing the user's FOV or lighting.
+    controls.target.set(91.25,3.72,32.9);
+    const distanceScale=Math.tan(T.MathUtils.degToRad(49/2))/Math.tan(T.MathUtils.degToRad(camera.fov/2));
+    camera.position.set(119.19,27.35,-3.8).sub(controls.target)
+      .multiplyScalar(distanceScale*Math.max(1,1.54/camera.aspect)).add(controls.target);
+    controls.update();
+  }
+  await rebuild(example);
+  renderWorkspace();
+}
+const gameFiles=installGameFiles({getDocument:()=>saveDocument,isReady:()=>readyRun===run&&!!saveDocument,loadDocument:loadWorkspaceDocument,canOpenExample:()=>!placement.active&&!gizmo.dragging,validate:(callback,title,recordName)=>saveValidation.open({callback,title,recordName}),notify:message=>notify(message),onSaved:(doc,revision,corrected,name)=>{if(doc===saveDocument&&doc.revision===revision&&!corrected){doc.savedRevision=revision;doc.name=name;renderWorkspace(false);}}});
 function setNodeEntry(node,a){node.userData={...node.userData,...a};node.position.set(a.position.x/100,a.position.z/100,a.position.y/100);node.quaternion.fromArray(saveRotationToScene(a.rotation));node.scale.fromArray(saveScaleToScene(a.id,a.scale));}
 function canUpdateBatches(){
   return !viewMenu.ghosted&&!$('clay').checked&&!$('isolate').checked&&

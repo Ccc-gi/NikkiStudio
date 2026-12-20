@@ -12,7 +12,7 @@ import sys
 import uuid
 import zipfile
 from pathlib import Path
-from audit_release import ROOT, audit, release_files
+from audit_release import EXAMPLE, ROOT, audit, release_files
 
 
 def digest(file):
@@ -171,6 +171,8 @@ def windows_bundle(output, version, files, requested_worker=None):
     (bundle / 'ClearCache.cmd').write_text('@echo off\r\nstart "" "%~dp0NikkiStudio.exe" --clear-cache\r\n', encoding='ascii')
     (bundle / 'Exit.cmd').write_text('@echo off\r\n"%~dp0NikkiStudio.exe" --stop\r\n', encoding='ascii')
     (bundle / 'CheckRuntime.cmd').write_text('@echo off\r\n"%~dp0NikkiStudio.exe" --check-runtime\r\n', encoding='ascii')
+    (bundle / EXAMPLE).parent.mkdir(exist_ok=True)
+    shutil.copy2(ROOT / EXAMPLE, bundle / EXAMPLE)
     shutil.copy2(ROOT / 'docs/PORTABLE.md', bundle / 'README.md')
     for name in ['LICENSE', 'NOTICE.md']:
         shutil.copy2(ROOT / name, bundle / name)

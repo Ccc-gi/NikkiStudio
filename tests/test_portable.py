@@ -64,6 +64,9 @@ class PortableTest(unittest.TestCase):
         thread.start()
         url = f'http://127.0.0.1:{server.server_port}'
         try:
+            with urllib.request.urlopen(url + '/examples/hanami-arc.json') as response:
+                self.assertEqual(response.headers.get_content_type(), 'application/json')
+                self.assertEqual(len(json.load(response)['PlaceInfo']), 2907)
             status = json.load(urllib.request.urlopen(url + '/api/status'))
             self.assertFalse(status['configured'])
             body = json.dumps({'gameRoot': self.values['gameRoot'], 'keys': self.values['keys'],
@@ -82,7 +85,7 @@ class PortableTest(unittest.TestCase):
                 while app.job['state'] == 'running' and time.monotonic() < deadline:
                     time.sleep(.02)
                 self.assertEqual(app.job['state'], 'ready', app.job)
-            for path in ['/private/config.json', '/private/' + Path(self.config['keysFile']).name, '/%2e%2e/backend/config.py']:
+            for path in ['/examples/other.json', '/private/config.json', '/private/' + Path(self.config['keysFile']).name, '/%2e%2e/backend/config.py']:
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(url + path)
                 error.exception.close()

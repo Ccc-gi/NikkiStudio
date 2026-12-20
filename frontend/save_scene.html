@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nikki Studio · 家园存档编辑器</title><link rel="icon" href="/app-icon.ico" sizes="any"><script>document.documentElement.classList.add('system-cursor');try{if(localStorage.getItem('nikki.cursorStyle')==='paw')document.documentElement.classList.remove('system-cursor')}catch{}</script><link rel="stylesheet" href="/workspace.css?v=presets-1"><link rel="stylesheet" href="/economy.css"></head><body>
-<div class="appbar"><div class="brand"><img src="/app-icon.png" alt="" width="32" height="32"> NIKKI <span>STUDIO</span></div><details class="appbar-menu"><summary>文件</summary><div class="appbar-menu-actions"><button id="importSave">打开存档</button><button id="saveDocument" title="Ctrl+S">保存存档</button><button id="exportSave" title="Ctrl+Shift+S">另存为存档</button><button id="restoreBlockShape">恢复旧版积木外观</button></div></details><details class="appbar-menu"><summary>游戏</summary><div class="appbar-menu-actions"><button id="chooseGameDirectory">选择游戏目录</button><button class="primary" id="saveGame" disabled>保存到游戏存档</button></div></details><button id="openSettings" aria-haspopup="dialog">⚙ 设置</button><button id="openHelp" aria-haspopup="dialog" aria-controls="helpDialog">ⓘ 帮助</button>
+<div class="appbar"><div class="brand"><img src="/app-icon.png" alt="" width="32" height="32"> NIKKI <span>STUDIO</span></div><details class="appbar-menu"><summary>文件</summary><div class="appbar-menu-actions"><button id="importSave">打开存档</button><button id="openExample" disabled title="载入《花落无声·弧檐版》的独立副本">使用基础存档测试</button><button id="saveDocument" title="Ctrl+S">保存存档</button><button id="exportSave" title="Ctrl+Shift+S">另存为存档</button><button id="restoreBlockShape">恢复旧版积木外观</button></div></details><details class="appbar-menu"><summary>游戏</summary><div class="appbar-menu-actions"><button id="chooseGameDirectory">选择游戏目录</button><button class="primary" id="saveGame" disabled>保存到游戏存档</button></div></details><button id="openSettings" aria-haspopup="dialog">⚙ 设置</button><button id="openHelp" aria-haspopup="dialog" aria-controls="helpDialog">ⓘ 帮助</button>
   <label class="daylight-switch">光影
     <select id="daylightLook" aria-label="光影档位">
       <option value="original">原生</option>
@@ -76,7 +76,7 @@
     <section class="help-section" aria-labelledby="helpFileTitle">
       <div class="help-section-heading"><span class="help-section-number" aria-hidden="true">01</span><div><h3 id="helpFileTitle">直接编辑存档</h3><p>不连接游戏存档目录，独立编辑与保存 JSON 文件。</p></div></div>
       <ol class="help-steps">
-        <li>通过<strong>文件 → 打开存档</strong>，选择自己的家园 JSON 存档。</li>
+        <li>通过<strong>文件 → 打开存档</strong>，选择自己的家园 JSON 存档。也可点击<strong>文件 → 使用基础存档测试</strong>，打开《花落无声·弧檐版》的副本。首次保存会提示另存为，不会自动写回游戏。</li>
         <li>完成编辑后，使用<strong>存档检查</strong>查看可能存在的问题。</li>
         <li>通过<strong>文件 → 保存存档</strong>或<strong>另存为存档</strong>保存修改。</li>
       </ol>

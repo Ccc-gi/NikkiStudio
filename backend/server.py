@@ -3,6 +3,7 @@ import base64
 import json
 import mimetypes
 import secrets
+import sys
 import threading
 import time
 import os
@@ -167,6 +168,13 @@ def handler_for(app):
                 if path == '/api/game-candidates':
                     from backend.discovery import find_games
                     return self.send({'paths': find_games()})
+                if path == '/examples/hanami-arc.json':
+                    # The Portable ZIP keeps its one sample next to the EXE.
+                    base = Path(sys.executable).parent if getattr(sys, 'frozen', False) else ROOT
+                    example = base / 'examples' / 'hanami-arc.json'
+                    if example.resolve() != example:
+                        raise FileNotFoundError
+                    return self.send(example.read_bytes(), 'application/json')
                 if path == '/api/status':
                     return self.send(app.status(force=urlsplit(self.path).query != 'fast=1'))
                 if path == '/api/cache':
@@ -511,7 +519,6 @@ def serve(port=8768, data_dir=None, open_browser=False, browser_path='/'):
     registration = app.storage.root / 'service-registry' / (str(server.server_port) + '.json')
     write_json(registration, {'port': server.server_port, 'pid': os.getpid()})
     url = f'http://127.0.0.1:{server.server_port}'
-    import sys
     if sys.stdout:
         print('Nikki Studio: ' + url, flush=True)
     if open_browser:

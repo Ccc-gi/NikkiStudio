@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {prepareGameSave} from '../frontend/game_save.js';
 import {SaveDocument} from '../frontend/save_document.js';
 import {installGameFiles,latestBuildRecord,saveGameFiles,writeGameSave} from '../frontend/workspace_game_files.js';
@@ -106,11 +107,22 @@ async function exerciseTargetRefresh(){
   const doc=new SaveDocument(old,source.name);
   doc.transform(0,{position:{x:700,y:2,z:3},rotation:{x:4,y:5,z:6},scale:{x:.8,y:1,z:1.2}});
   const snapshot=structuredClone(doc),messages=[],loaded=[],saved=[];
-  let poll;
+  const sample=JSON.parse(readFileSync(new URL('../examples/hanami-arc.json',import.meta.url),'utf8'));
+  const exampleDoc=new SaveDocument(sample,'example.json');
+  assert.equal(exampleDoc.rows.length,2907);
+  assert.equal(new Set(exampleDoc.rows.map(r=>r.ItemID)).size,95);
+  assert.deepEqual(exampleDoc.rows[0].Scale,{X:1.2,Y:.77,Z:1.05});
+  assert.deepEqual(JSON.parse(exampleDoc.serialize()),sample);
+  let poll,accept=true,fetchCount=0,exampleData=sample;
   const mocks={
     document:{querySelector:find,createElement:element,addEventListener(){}},
     window:{showDirectoryPicker:async()=>root,showOpenFilePicker:async()=>[source]},
-    setInterval:fn=>{poll=fn;},localStorage:storage,confirm:()=>true
+    setInterval:fn=>{poll=fn;},localStorage:storage,confirm:()=>accept,
+    fetch:async url=>{
+      assert.equal(url,'/examples/hanami-arc.json');
+      fetchCount++;
+      return {ok:true,json:async()=>exampleData};
+    }
   };
   const originals=Object.getOwnPropertyDescriptors(globalThis);
   for(const [key,value] of Object.entries(mocks))Object.defineProperty(globalThis,key,{value,configurable:true});
@@ -170,6 +182,33 @@ async function exerciseTargetRefresh(){
     await find('#loadGameSave').onclick();
     assert.deepEqual(loaded.at(-1),[JSON.parse(game.value),name]);
     assert.equal(loaded.length,2);
+
+    // Re-open a writable file with a game target selected before trying the sample.
+    await find('#importSave').onclick();
+    const openExample=()=>find('#openExample').onclick();
+    assert.equal(find('#saveGame').disabled,false);
+    accept=false;
+    assert.equal(await openExample(),false);
+    assert.equal(fetchCount,0);
+    accept=true;
+    exampleData={PlaceInfo:[]};
+    assert.equal(await openExample(),false);
+    assert.equal(loaded.length,3);
+    assert.equal(find('#saveGame').disabled,false);
+    assert.deepEqual(structuredClone(doc),snapshot);
+
+    exampleData=sample;
+    assert.equal(await openExample(),true);
+    assert.deepEqual(loaded.at(-1),[sample,'花落无声·弧檐版.json',{example:true}]);
+    assert.equal(find('#saveGame').disabled,true);
+    let saveAsCount=0;
+    find('#exportSave').click=()=>{saveAsCount++;};
+    await find('#saveDocument').onclick();
+    await save();
+    assert.equal(saveAsCount,1);
+    assert.equal(source.value,JSON.stringify(old));
+    assert.equal(backups.length,backupCount+1);
+    assert.equal(saved.length,1);
   }finally{
     for(const key of Object.keys(mocks)){
       if(originals[key])Object.defineProperty(globalThis,key,originals[key]);
@@ -178,4 +217,5 @@ async function exerciseTargetRefresh(){
   }
 }
 await exerciseTargetRefresh();
+console.log('PASS: bundled example, dirty cancellation, invalid data and detached save targets');
 console.log('PASS: refresh target without rebuilding, preserve edits, reject stale writes and back up latest version');

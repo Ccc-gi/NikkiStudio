@@ -72,8 +72,9 @@ export async function saveGameFiles({storage,dir,target,data,original,record=nul
   return {text,warning:null};
 }
 function handleStore(action,value){return new Promise((resolve,reject)=>{const request=indexedDB.open('nikki-studio-files',1);request.onupgradeneeded=()=>request.result.createObjectStore('handles');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result,tx=db.transaction('handles',action==='get'?'readonly':'readwrite'),store=tx.objectStore('handles'),req=action==='get'?store.get('game'):store.put(value,'game');tx.oncomplete=()=>{resolve(req.result);db.close();};tx.onerror=()=>{reject(tx.error);db.close();};};});}
-export function installGameFiles({getDocument,loadDocument,validate,notify,onSaved,isReady}){
+export function installGameFiles({getDocument,loadDocument,validate,notify,onSaved,isReady,canOpenExample=()=>true}){
   const choose=document.querySelector('#chooseGameDirectory'),save=document.querySelector('#saveGame'),saveAs=document.querySelector('#exportSave'),saveDoc=document.querySelector('#saveDocument'),importBtn=document.querySelector('#importSave');
+  const example=document.querySelector('#openExample');
   const wrap=document.createElement('div');wrap.className='game-chip-wrap';
   wrap.innerHTML=`<button class="game-chip" id="gameChip" aria-haspopup="true" aria-expanded="false"><span class="game-chip-dot"></span><span class="game-chip-text" id="gameChipText">连接游戏目录</span><span class="game-chip-caret">▾</span></button>
     <div class="game-popover" id="gamePopover" hidden>
@@ -130,6 +131,7 @@ export function installGameFiles({getDocument,loadDocument,validate,notify,onSav
     load.classList.toggle('primary',!hasScene);
     load.textContent=hasScene?'载入游戏存档（替换场景）':'载入游戏存档';
     choose.disabled=busy;
+    example.disabled=busy||!ready;
     if(!connected)openPopover(false);
   }
   async function scan(){
@@ -164,6 +166,44 @@ export function installGameFiles({getDocument,loadDocument,validate,notify,onSav
   chip.onclick=()=>{if(!dir)return choose.click();if(popover.hidden)render();openPopover(popover.hidden);};
   document.addEventListener('pointerdown',event=>{if(!popover.hidden&&!wrap.contains(event.target))openPopover(false);});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!popover.hidden){openPopover(false);chip.focus();}});
+  async function openExample(){
+    const doc=getDocument(),revision=doc?.revision;
+    if(busy)return false;
+    if((doc&&!isReady())||!canOpenExample()){
+      notify('请先完成场景加载或当前放置操作。');
+      return false;
+    }
+    if(doc?.dirty&&!confirm('打开《花落无声·弧檐版》会替换当前场景，未保存的修改将丢失。继续打开？'))return false;
+    busy=true;render();
+    const wasDisabled=importBtn.disabled;
+    importBtn.disabled=true;
+    try{
+      const response=await fetch('/examples/hanami-arc.json',{cache:'no-store'});
+      if(!response.ok)throw Error('找不到随附的基础存档');
+      const raw=await response.json();
+      if(!Array.isArray(raw?.PlaceInfo)||!raw.PlaceInfo.length)throw Error('基础存档格式无效');
+      if(getDocument()!==doc||doc?.revision!==revision||(doc&&!isReady())||!canOpenExample()){
+        throw Error('工作区已改变，请重新打开');
+      }
+      // A sample starts as an independent document, even if a file or a
+      // game write target was previously selected. Keep directory permission.
+      fileHandle=null;
+      selected='';
+      setBaseline(null);
+      for(const item of list.children)item.setAttribute('aria-selected','false');
+      openPopover(false);
+      await loadDocument(raw,'花落无声·弧檐版.json',{example:true});
+      notify('已打开基础存档《花落无声·弧檐版》。修改后请另存为副本。');
+      return true;
+    }catch(e){
+      notify('基础存档载入失败：'+e.message);
+      return false;
+    }finally{
+      importBtn.disabled=wasDisabled;
+      busy=false;render();
+    }
+  }
+  example.onclick=openExample;
   async function readSelected(keepScene){
     if(busy||!target()||(keepScene&&!isReady()))return;
     if(!keepScene&&getDocument()?.dirty&&!confirm('当前工作区有未保存修改，载入游戏存档会替换这些修改。继续载入？'))return;
@@ -241,5 +281,5 @@ export function installGameFiles({getDocument,loadDocument,validate,notify,onSav
   }
   setInterval(poll,2500);
   handleStore('get').then(async handle=>{if(handle&&await handle.queryPermission({mode:'readwrite'})==='granted')await establish(handle);else if(handle)chipText.textContent='游戏目录授权待恢复';}).catch(()=>{});
-  render();return {refresh:render};
+  render();return {refresh:render,openExample};
 }

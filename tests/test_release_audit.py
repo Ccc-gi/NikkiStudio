@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,22 @@ class ReleaseInputsTest(unittest.TestCase):
         self.assertIn('scripts/scene-cli.mjs', files)
         self.assertIn('scripts/manage_cache.py', files)
         self.assertTrue(release.DOC_SCREENSHOTS.issubset(files))
+        self.assertEqual([name for name in files if name.startswith('examples/')], [release.EXAMPLE])
+
+    def test_example_contains_only_layout_data(self):
+        data = json.loads((release.ROOT / release.EXAMPLE).read_text(encoding='utf-8'))
+        self.assertEqual(set(data), {'PlaceInfo'})
+        self.assertEqual(len(data['PlaceInfo']), 2907)
+        for i, item in enumerate(data['PlaceInfo'], 1):
+            self.assertEqual(item['InstanceID'], i)
+            self.assertIs(type(item['ItemID']), int)
+            self.assertFalse(set(item) - {'ItemID', 'InstanceID', 'Location', 'Rotation', 'Scale', 'ColorMap'})
+            for key in ('Location', 'Scale', 'Rotation'):
+                self.assertEqual(set(item[key]), {'Pitch', 'Yaw', 'Roll'} if key == 'Rotation' else {'X', 'Y', 'Z'})
+                self.assertTrue(all(type(n) in (int, float) for n in item[key].values()))
+            colors = item.get('ColorMap', [])
+            self.assertIsInstance(colors, list)
+            self.assertTrue(all(type(c) is int for c in colors))
 
     def test_untracked_previews_stay_local(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(release, 'ROOT', Path(folder).resolve()):
@@ -35,7 +52,7 @@ class ReleaseInputsTest(unittest.TestCase):
             doc.write_text('BUILD_SAVEDATA_' + '123456789.json', encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'player-specific'):
                 release.audit([doc])
-            image = release.ROOT / 'docs/images/hanami-details.jpg'
+            image = release.ROOT / 'docs/images/hanami-arc-interior.jpg'
             image.parent.mkdir(parents=True)
             image.write_bytes(b'\xff\xd8invalid\xff\xd9')
             with self.assertRaisesRegex(ValueError, 'invalid documentation JPEG'):

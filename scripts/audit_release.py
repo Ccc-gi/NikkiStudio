@@ -5,15 +5,16 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP = {'README.md', 'LICENSE', 'NOTICE.md', 'AGENTS.md', 'project-policy.json', '.gitignore', 'requirements.txt', 'requirements-build.txt',
+EXAMPLE = 'examples/hanami-arc.json'
+TOP = {EXAMPLE, 'README.md', 'LICENSE', 'NOTICE.md', 'AGENTS.md', 'project-policy.json', '.gitignore', 'requirements.txt', 'requirements-build.txt',
        'package.json', 'package-lock.json', 'config.example.json', 'keys.example.json', 'start.py', 'launch.py'}
 FOLDERS = {'frontend', 'backend', 'asset_pipeline', 'adapters', 'tests', 'docs', 'third_party', '.github'}
 SCRIPTS = {'audit_release.py', 'build_release.py', 'setup_dependencies.py', 'build_parser_worker.py',
            'dev_preview.py', 'manage_cache.py', 'scene-cli.mjs', 'perf_budget.mjs', 'perf_interactions.mjs',
            'perf_passes.mjs', 'perf_report.mjs', 'perf_visibility.mjs'}
 DOC_SCREENSHOTS = {'docs/images/editor-overview.png', 'docs/images/editor-properties.png',
-                   'docs/images/editor-presets.png', 'docs/images/hanami-lakeside.jpg',
-                   'docs/images/hanami-details.jpg'}
+                   'docs/images/editor-presets.png', 'docs/images/hanami-arc-overview.jpg',
+                   'docs/images/hanami-arc-exterior.jpg', 'docs/images/hanami-arc-interior.jpg'}
 
 
 def release_files():
