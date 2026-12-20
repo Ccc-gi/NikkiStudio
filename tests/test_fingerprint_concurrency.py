@@ -14,6 +14,7 @@ class FingerprintConcurrencyTest(unittest.TestCase):
         runtime.version = 'current'
         runtime._fingerprint_guard = threading.Lock()
         runtime._last_fingerprint_check = 0
+        runtime._completed_scans = 0
         runtime._last_current = False
         return runtime
 
@@ -40,6 +41,16 @@ class FingerprintConcurrencyTest(unittest.TestCase):
             fingerprint.side_effect = lambda _: ('updated', {})
             self.assertFalse(runtime.current(force=True))
             self.assertEqual(fingerprint.call_count, 2)
+
+    def test_sequential_status_requests_on_same_clock_tick_detect_changes(self):
+        runtime = self.runtime()
+        with patch('asset_pipeline.runtime.time') as clock, \
+                patch('asset_pipeline.runtime.fingerprint', side_effect=[('current', {}), ('updated', {})]) as scan:
+            clock.monotonic.return_value = 42.0
+            self.assertTrue(runtime.current(force=True, coalesce=True))
+            self.assertTrue(runtime.current())  # Fast polling still uses the cached result.
+            self.assertFalse(runtime.current(force=True, coalesce=True))
+            self.assertEqual(scan.call_count, 2)
 
     def test_publication_force_does_not_share_an_overlapping_scan(self):
         runtime = self.runtime()

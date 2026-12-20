@@ -85,6 +85,7 @@ class Runtime:
         self._asset_thread = None
         self._fingerprint_guard = threading.Lock()
         self._last_fingerprint_check = 0
+        self._completed_scans = 0
         self._last_current = False
         self._lod_guard = threading.Lock()
         self._lod_worker = None
@@ -203,15 +204,16 @@ class Runtime:
     def current(self, force=False, coalesce=False):
         # Coalesce simultaneous browser requests; committing converted output always
         # forces a fresh snapshot check. Update recognition is delayed at most one second.
-        requested = time.monotonic()
+        # Two sequential requests can have the same Windows clock reading.
+        # Only share a scan that completed while this caller waited for the lock.
+        observed = self._completed_scans
         with self._fingerprint_guard:
             now = time.monotonic()
-            # Read-only status polls may share a scan completed after they began.
-            # Asset publication still requires its own unconditional forced scan.
-            fresh = self._last_fingerprint_check >= requested
+            fresh = self._completed_scans != observed
             if (force and (not coalesce or not fresh)) or now - self._last_fingerprint_check >= 1:
                 self._last_current = fingerprint(self.config)[0] == self.version
                 self._last_fingerprint_check = time.monotonic()
+                self._completed_scans += 1
             return self._last_current
 
     def select(self, package):
